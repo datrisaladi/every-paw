@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+kaggle.json
+# Raw data is never committed: the PetFinder.my rules forbid sharing it, and the
+# donor survey has no stated licence. See data/README.md for how to get both.
+data/raw/
+*.joblib
