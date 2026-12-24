@@ -39,7 +39,7 @@ Full results and limits: [policy comparison](reports/policies.md) · [how donors
 ## Quick start
 
 ```bash
-git clone <this repository>
+git clone https://github.com/datrisaladi/every-paw.git
 cd every-paw
 pip install -r requirements.txt
 python scripts/get_donor_data.py      # downloads the donor survey (0.8 MB)
