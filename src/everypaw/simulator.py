@@ -28,10 +28,11 @@ class Settings:
     basic: float = 0.25  # one bowl: the share of monthly need that counts as basic care
     appeal_wait_corr: float = -0.4  # appealing pets tend to wait less
     leave: float = 0.0  # share of donors who leave when they can't give to the pet they wanted
+    fixed_favourite: bool = False  # donors arrive wanting a pet from the usual page, even if it has already eaten
     page_pull: float = 0.0  # how much a page with less appealing pets on top puts donors off
     keep: float = 0.0  # share of donors who ask for all of their gift to stay with their pet
     queue: str = "model"  # who the fund pays first: model | rule | random | perfect
-    cheats: float = 0.0  # share of rescuers who delete photos to move up the simple rule's line
+    cheats: float = 0.0  # share of pets whose photos are deleted to move up the simple rule's line
 
 
 @dataclass(frozen=True)
@@ -112,6 +113,10 @@ def run_month(s: Settings, p: Policy, m: dict, trace: list | None = None) -> dic
         if s.page_pull and p.hungry_first:
             usual = _view(m["appeal"], np.where(here, np.cumsum(here) - 1, np.inf), s)
             if m["u_page"][v] >= np.exp(-s.page_pull * max(0.0, usual - _view(m["appeal"], np.where(here, place, np.inf), s))):
+                continue
+        if s.fixed_favourite and m["u_leave"][v] < s.leave:
+            liked = np.where(here, s.appeal_pull * m["appeal"] - (np.cumsum(here) - 1) / s.attention + m["taste"][v], -np.inf)
+            if not can_take[int(np.argmax(liked))]:
                 continue
         wish = np.where(here, s.appeal_pull * m["appeal"] - place / s.attention + m["taste"][v], -np.inf)
         pet = int(np.argmax(wish))

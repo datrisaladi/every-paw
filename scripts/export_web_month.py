@@ -24,7 +24,10 @@ RULES = {"none": "No fund", "ours": "No seconds until everyone has eaten"}
 def main() -> None:
     sizes = pd.read_csv(GIFT_SIZES)
     gifts = gift_shape(sizes["usd"], sizes["gifts"])
-    waits = pd.read_csv(ROOT / "models" / "wait_predictions.csv")
+    predictions = ROOT / "models" / "wait_predictions.csv"
+    if not predictions.exists():
+        raise SystemExit(f"{predictions} is missing. Run: python scripts/train_wait_model.py")
+    waits = pd.read_csv(predictions)
     out = {"basic": Settings().basic, "levels": {}}
     for donors in (10, 35, 90):
         s = replace(Settings(), pets=100, donors_per_100=donors)

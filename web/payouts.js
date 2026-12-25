@@ -2,6 +2,7 @@
 
 const MAX_FUND_SHARE = 30; // percent of the fund's money one rescuer can get without a manual check
 const SMALL_SUM = 20000; // up to RM 200 from the fund is never held for its share: with few rescuers, someone always gets over 30%
+const HIGH_COST = 30000; // a monthly cost over RM 300 is checked, because a higher cost makes a bigger bowl
 const DETAILS = [
   "type", "breed", "is_mixed", "colour", "colours", "age_months", "gender", "size", "fur_length",
   "vaccinated", "dewormed", "sterilized", "health", "quantity",
@@ -33,6 +34,8 @@ export function makePayouts(pets, rescuers, fundRows) {
     const twinOf = (pet) => pets.find((other) => other !== pet && looksSame(pet, other));
     const copied = row.pets.find(twinOf);
     if (copied) row.hold.push(`${copied.name} and ${twinOf(copied).name} look like the same pet.`);
+    const costly = row.pets.find((pet) => pet.need > HIGH_COST);
+    if (costly) row.hold.push(`${costly.name}'s monthly cost is over RM ${HIGH_COST / 100}.`);
     const bigShare = row.fromFund > SMALL_SUM && row.fromFund * 100 > fundTotal * MAX_FUND_SHARE;
     if (bigShare) row.hold.push(`Gets over ${MAX_FUND_SHARE}% of the fund's money.`);
   }

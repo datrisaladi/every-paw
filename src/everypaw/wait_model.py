@@ -66,10 +66,22 @@ def make_models(seed: int = 0) -> dict:
     }
 
 
+def rescuer_folds(y, rescuers, seed: int):
+    """Split the pets five ways, with each rescuer in one test group and a similar share of long waits in each.
+
+    We shuffle the rescuers ourselves. Older scikit-learn versions, such as 1.6.1 on Kaggle, have a bug in
+    their own shuffle that makes the shares uneven. This way every version gives the same split.
+    """
+    names, number = np.unique(rescuers, return_inverse=True)
+    order = np.arange(len(names))
+    np.random.RandomState(seed).shuffle(order)
+    place = np.argsort(order)  # where each rescuer ended up after the shuffle
+    return StratifiedGroupKFold(5).split(np.zeros(len(y)), y, place[number])
+
+
 def split_rescuers(y, rescuers, seed: int = 0):
     """Hold back about 20% of pets, making sure no rescuer appears on both sides."""
-    folds = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=seed)
-    return next(folds.split(np.zeros(len(y)), y, rescuers))
+    return next(rescuer_folds(y, rescuers, seed))
 
 
 def cross_validate(model_name: str, X, y, rescuers, seed: int = 1, X_test=None):
@@ -80,7 +92,7 @@ def cross_validate(model_name: str, X, y, rescuers, seed: int = 1, X_test=None):
     """
     X_test = X if X_test is None else X_test
     out, group = np.empty(len(y)), np.empty(len(y), int)
-    for k, (train, test) in enumerate(StratifiedGroupKFold(5, shuffle=True, random_state=seed).split(X, y, rescuers)):
+    for k, (train, test) in enumerate(rescuer_folds(y, rescuers, seed)):
         model = make_models()[model_name].fit(X.iloc[train], y[train])
         out[test], group[test] = model.predict_proba(X_test.iloc[test])[:, 1], k
     return out, group

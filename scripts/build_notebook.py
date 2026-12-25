@@ -85,7 +85,7 @@ let people choose and still get basic care to as many waiting pets as possible?
 3. **Choice has a price.** If donors couldn't choose and nobody minded, 94% would reach basic care at 35 donors.
 4. **A wait model decides which pets the fund helps first.** It doesn't feed more pets. It moves bowls to the pets that wait
    longest: about 5 to 9 points more of them get basic care than in random order, but only about 1 to 1.5 points more than
-   with a simple age-and-photo rule. Its main advantage is that deleting photos doesn't change its answer.
+   with a simple age-and-photo rule. Deleting photos doesn't change its answer.
 5. **These are simulated months, never real donations.** Nobody has tested this with real donors.
 
 *Basic care* means one bowl: 25% of what a pet needs for a month. *Waiting pets* are the ones not adopted by the end of the
@@ -102,7 +102,8 @@ The rule in full:
 - Fed pets move down the page and can't be picked again until every pet has a bowl. After that, donors may fill the rest
   of a pet's monthly need.
 - At month end the fund gives one bowl to each pet still waiting, longest predicted wait first. It shares what is left by
-  remaining need.
+  remaining need. On our website, pets listed for over 100 days go first. We simulate newly listed pets only, so this
+  doesn't test that step.
 - Donors can ask to keep all of their gift for their pet.
 """),
         md("""
@@ -163,10 +164,12 @@ print("Python", sys.version.split()[0], "| pandas", pd.__version__, "| scikit-le
 Each listing says how soon the pet was adopted. We show only totals here, never a single listing.
 """),
         code("""
+KAGGLE = Path("/kaggle/input")
 PLACES = [
     os.environ.get("EVERYPAW_DATA", ""),
-    "/kaggle/input/petfinder-ai-fur-good",
-    "/kaggle/input/competitions/petfinder-ai-fur-good",
+    KAGGLE / "competitions/petfinder-ai-fur-good",
+    KAGGLE / "petfinder-ai-fur-good",
+    KAGGLE,
     "data/raw/kagglehub/competitions/petfinder-ai-fur-good",
     "../data/raw/kagglehub/competitions/petfinder-ai-fur-good",
 ]
@@ -178,9 +181,11 @@ def find_adoption_folder():
         for inner in ("petfinder-adoption-prediction/train", "petfinder-adoption-prediction"):
             if (Path(place) / inner / "train.csv").is_file():
                 return Path(place) / inner
+    attached = [f.name for f in KAGGLE.iterdir()] if KAGGLE.is_dir() else []
     raise FileNotFoundError(
         "The pet data isn't here. On Kaggle, click Add Input and attach the competition "
-        "'PetFinder.my - AI Fur Good', then run all cells again."
+        "'PetFinder.my - AI Fur Good', then run all cells again. "
+        f"Folders in /kaggle/input now: {', '.join(attached) or 'none'}."
     )
 
 
@@ -454,15 +459,15 @@ fig.tight_layout()
 plt.show()
 """),
         md("""
-**Takeaway: feeding more pets means less of each gift stays with the chosen pet.** Under our rule 53% of the money reaches
-the pet the donor picked, and the rest feeds other pets. A donation page must say this clearly before people give.
+**Takeaway: feeding more pets means less of each gift stays with the chosen pet.** Under our rule 53% of the money stays
+with the pet that got the gift, and the rest feeds other pets. A donation page must say this clearly before people give.
 
 All numbers are for 35 donors per 100 pets. No rule is assumed to attract more donors, so the money raised is the same.
 """),
         code("""
 columns = {
     "nothing": "Pets with nothing", "basic_care": "Pets with basic care", "long_wait_care": "Longest-waiting pets with basic care",
-    "need_met": "Total need met", "to_chosen": "Money that reached the chosen pet",
+    "need_met": "Total need met", "to_chosen": "Money kept by the pet that got the gift",
 }
 pd.DataFrame({title: {r: np.nanmean(levels[35][r][key]) for r in POLICIES} for key, title in columns.items()}).map(percent)
 """),
@@ -472,8 +477,9 @@ pd.DataFrame({title: {r: np.nanmean(levels[35][r][key]) for r in POLICIES} for k
 **Takeaway: taking away choice feeds more pets only while few donors leave because of it.** If nobody minds our rule, it
 catches up once about 22% of donors leave.
 
-But donors may mind our rule too. If half of them keep all of their gift for their pet, it only catches up at about 43%. If
-hungry pets at the top of the page put many donors off, the point is about as high. These two checks are only in this notebook.
+But donors may mind our rule too. If they arrive with a favourite pet and leave when it has already eaten, our rule only
+catches up at about 44%. If half of them keep all of their gift for their pet, it is about 43%. The second check is only in
+this notebook.
 
 We don't know the real shares, because we haven't asked real people. The simulation also assumes that nobody leaves our rule
 because their gift is split.
@@ -488,10 +494,10 @@ def care_by_leavers(rule, **changes):
 
 no_choice = care_by_leavers(NO_CHOICE)
 fine, half_keep = care_by_leavers(OURS), care_by_leavers(OURS, keep=0.5)
-put_off = care_by_leavers(OURS, page_pull=0.75)
+favourite = care_by_leavers(OURS, fixed_favourite=True)
 percents = [100 * x for x in LEAVE]
 print("Our rule catches up with no choice when this many donors leave because they can't choose:")
-cases = {"nobody minds our rule": fine, "half keep all of their gift": half_keep, "hungry pets on top put many off": put_off}
+cases = {"nobody minds our rule": fine, "half keep all of their gift": half_keep, "they arrive with a favourite pet": favourite}
 for case, ours in cases.items():
     print(f"  {np.interp(0, np.subtract(ours, no_choice), percents):.0f}% if {case}")
 
@@ -517,11 +523,11 @@ plt.show()
 waiting pets gets basic care. Our model moves bowls to the pets that wait longest: about 5 to 9 points more of them get basic
 care than in random order. Over the simple age-and-photo rule that gain is only about 1 to 1.5 points while everyone is honest.
 
-**Its main advantage is that deleting photos doesn't change its answer.** If 3 in 10 rescuers delete photos to look needier,
+**Deleting photos doesn't change its answer.** If photos are deleted for 3 in 10 pets to look needier,
 the simple rule gets worse and our model's lead grows to 3 to 7 points. An age-only rule can't be fooled by photos either. Our
 model beats it by about 2 to 3 points.
 
-**A lie about age can still fool our model.** If 3 in 10 rescuers type an age of at least 4 years, it loses about 1 to 3
+**A lie about age can still fool our model.** If an age of at least 4 years is typed for 3 in 10 pets, it loses about 1 to 3
 points. Under the same lie the simple rule is as good or slightly better. So a person should check ages before the fund pays.
 
 The age-only rule, the lie about age and the count of all waiting pets are only in this notebook, not in our reports.
@@ -540,12 +546,12 @@ model_older, _ = cross_validate(OUR_MODEL, X, y, rescuers, SPLITS, X_test=older)
 # The simulator only lets rescuers fool the simple rule. To test other scores, we put them in the rule's columns.
 QUEUES = {
     "Random order": {"queue": "random"},
-    "Simple rule, 3 in 10 rescuers delete photos": {"queue": "rule", "cheats": 0.3},
+    "Simple rule, photos deleted for 3 in 10 pets": {"queue": "rule", "cheats": 0.3},
     AGE_ONLY: {"queue": "rule", "pets": pets.assign(rule=again[AGE_ONLY][0])},
-    "Our model, 3 in 10 rescuers type an older age": {
+    "Our model, older age typed for 3 in 10 pets": {
         "queue": "rule", "cheats": 0.3, "pets": pets.assign(rule=pets["model"], rule_photos_deleted=model_older),
     },
-    "Simple rule, 3 in 10 rescuers type an older age": {
+    "Simple rule, older age typed for 3 in 10 pets": {
         "queue": "rule", "cheats": 0.3, "pets": pets.assign(rule_photos_deleted=rule_older),
     },
     "Simple age-and-photo rule": {"queue": "rule"},
@@ -681,7 +687,7 @@ of three pages at random: no fund, our rule, or no choice of pet. We would count
 
 | What we would count | What would change our mind |
 |---|---|
-| How many people leave when they can't choose a pet | If nobody minds our rule, "Donors can't choose" feeds more pets when fewer than about 22% leave. If half of donors keep all of their gift, that limit is about 43%. We'll work it out again with the shares we measure |
+| How many people leave when they can't choose a pet | If nobody minds our rule, "Donors can't choose" feeds more pets when fewer than about 22% leave. If donors arrive with a favourite pet, that limit is about 44%. We'll work it out again with the shares we measure |
 | How many ask to keep all of their gift for their pet | At 50% our rule still leads. From about 70%, "Full pets stay open" is better |
 | How many leave our rule, because hungry pets come first or because their gift is split | If our rule loses more than about 35% of the money, "Full pets stay open" feeds more pets, so we'd switch to it |
 | How much people give, and what a month of basic care costs a rescuer | Smaller gifts or bigger bowls mean fewer pets are fed under every rule |

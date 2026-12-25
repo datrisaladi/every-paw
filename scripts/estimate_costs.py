@@ -13,6 +13,8 @@ GIFT = 30.0  # RM, the typical gift assumed in simulator.py
 BOWL = 25.0  # RM, 25% of the assumed RM 100 monthly need
 GIVING_RATES = {"Low": 0.005, "Middle": 0.016, "High": 0.03}  # middle: M+R Benchmarks; low and high: our guesses
 
+TOP_UP = 5.0  # RM each donor adds for running costs in our proposal
+
 BANK_FEE = 1.25  # RM for each online banking (FPX) gift, Billplz free plan
 WALLET_FEE = 0.015  # share of an e-wallet or DuitNow QR gift
 CARD_FEE = 0.018  # share of a gift from a Malaysian card
@@ -35,10 +37,11 @@ def month(rate: float) -> dict[str, float]:
     raised = givers * GIFT
     bank = givers * BANK_FEE
     # Each bowl is assumed to go to a different rescuer, so each one needs its own transfer.
-    transfers = int((raised - bank) // (BOWL + PAYOUT_FEE))
-    payouts = transfers * PAYOUT_FEE
+    payouts = int((raised - bank - SERVER) // (BOWL + PAYOUT_FEE)) * PAYOUT_FEE
     left = raised - bank - payouts - SERVER
-    return {"givers": givers, "raised": raised, "bank": bank, "payouts": payouts, "left": left}
+    # Our proposal: each donor adds TOP_UP for running costs, so pets get all of the gifts.
+    margin = givers * TOP_UP - bank - int(raised // BOWL) * PAYOUT_FEE - SERVER
+    return {"givers": givers, "raised": raised, "bank": bank, "payouts": payouts, "left": left, "margin": margin}
 
 
 def table(header: list[str], rows: list[list[str]]) -> str:
@@ -55,7 +58,7 @@ def main() -> None:
     page = sum(f.stat().st_size for f in (ROOT / "web").rglob("*") if f.is_file())
     visits = FREE_TRAFFIC / page
     months = {name: month(rate) for name, rate in GIVING_RATES.items()}
-    row = lambda label, key, sign="": [label, *[f"{sign}RM {m[key]:,.2f}" for m in months.values()]]
+    row = lambda label, key, sign="": [label, *[f"{sign or '-' * (m[key] < 0)}RM {abs(m[key]):,.2f}" for m in months.values()]]
     same = lambda label, value: [label, *[value] * len(months)]
 
     costs = table(
@@ -69,6 +72,7 @@ def main() -> None:
             same("Hosting the demo", "RM 0"),
             same("Small server a real version may need", f"-RM {SERVER:.2f}"),
             row("**Left for pets**", "left"),
+            row(f"Left after costs, if each donor adds RM {TOP_UP:.0f} and pets get all of the gifts", "margin"),
         ],
     )
     fees = table(
@@ -91,6 +95,8 @@ def main() -> None:
 - **Paying rescuers** costs RM {PAYOUT_FEE:.2f} a transfer. We assume each RM {BOWL:.0f} bowl goes to a different rescuer.
   Many rescuers post more than one pet, and one transfer for all of them would cost less.
 - **The server** costs the same for the whole site, so its share shrinks as more people visit.
+- **The last row** is our proposal: the donor sees and pays RM {TOP_UP:.0f} on top of a RM {GIFT:.0f} gift. It covers its own costs
+  from about 10 gifts a month. We haven't tested whether it puts donors off.
 - **Staff time** to check rescuers and payouts isn't included. It may be the largest real cost.
 
 ## Small gifts lose more to fees

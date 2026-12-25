@@ -20,7 +20,7 @@ DETAILS = dict(
 
 
 def pet(i, rescuer, got=1000, **details):
-    return dict(id=i, name=f"Pet {i}", rescuer=rescuer, got=got, age_months=i, state=41326) | DETAILS | details
+    return dict(id=i, name=f"Pet {i}", rescuer=rescuer, got=got, need=10000, age_months=i, state=41326) | DETAILS | details
 
 
 def payouts(pets, rescuers, fund_rows=()):
@@ -46,6 +46,10 @@ class WebPayouts(unittest.TestCase):
     def test_new_rescuers_are_held(self):
         rows = payouts([pet(1, "old"), pet(2, "new")], {"old": {}, "new": {"isNew": True}})
         self.assertEqual({r["id"]: len(r["hold"]) for r in rows}, {"old": 0, "new": 1})
+
+    def test_high_monthly_costs_are_held(self):
+        rows = payouts([pet(1, "usual", need=30000), pet(2, "high", need=30001)], {"usual": {}, "high": {}})
+        self.assertEqual({r["id"]: len(r["hold"]) for r in rows}, {"usual": 0, "high": 1})
 
     def test_look_alike_listings_are_held(self):
         rescuers = {"a": {}, "b": {}, "c": {}}

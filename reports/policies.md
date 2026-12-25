@@ -28,10 +28,11 @@ Basic care, or one bowl, is 25% of a pet's monthly need. Columns show how many p
 - **Donors can't choose:** everything goes to the fund.
 
 At month end the fund gives one bowl to each pet still waiting, longest predicted wait first, then shares the rest by need.
+On the website, pets listed for over 100 days go first. We follow newly listed pets only, so this doesn't test that step.
 
 ## The full picture at 35 donors per 100 pets
 
-| Rule | Raised | Pets with nothing | Pets with basic care | Longest-waiting pets with basic care | Total need met | Money that reached the chosen pet |
+| Rule | Raised | Pets with nothing | Pets with basic care | Longest-waiting pets with basic care | Total need met | Money kept by the pet that got the gift |
 |---|---|---|---|---|---|---|
 | No fund | RM 2,660 ± 72 | 81% | 16% | 13% | 12% | 100% |
 | No fund, hungry pets shown first | RM 2,660 ± 72 | 66% | 29% | 24% | 15% | 100% |
@@ -43,7 +44,9 @@ At month end the fund gives one bowl to each pet still waiting, longest predicte
 The money raised is the same for every rule here because we don't assume that any rule attracts more donors.
 
 **Choice has a price.** If nobody minded, taking away the choice would feed the most pets. It stops being better once
-about 22% of donors leave because they can't choose. We haven't measured that with real people.
+about 22% of donors leave because they can't choose. That assumes donors rarely want a pet that has already eaten.
+If they arrive with a favourite from the usual page and leave when it can't be picked, our rule loses donors too, and the
+limit is about 44%. We haven't measured either with real people.
 
 ## What does the wait-time model add?
 
@@ -54,7 +57,7 @@ care under our rule:
 |---|---|---|---|
 | Random order | 19% | 40% | 75% |
 | Simple age-and-photo rule | 23% | 47% | 81% |
-| Simple rule, if 3 in 10 rescuers delete their photos | 19% | 42% | 79% |
+| Simple rule, if photos are deleted for 3 in 10 pets | 19% | 42% | 79% |
 | Our model (ignores photos) | 24% | 49% | 82% |
 | Perfect prediction (can't be reached) | 29% | 60% | 96% |
 
@@ -62,10 +65,11 @@ How many points our model adds at 10 / 20 / 35 donors:
 
 - Against random order: 5.3 ± 0.7 / 8.6 ± 0.8 / 6.9 ± 0.8
 - Against the simple rule: 1.0 ± 0.5 / 1.5 ± 0.6 / 1.0 ± 0.5
-- Against the simple rule when 3 in 10 rescuers delete photos to look needier: 4.4 ± 0.7 / 6.6 ± 0.7 / 3.0 ± 0.7
+- Against the simple rule when photos are deleted for 3 in 10 pets to look needier: 4.4 ± 0.7 / 6.6 ± 0.7 / 3.0 ± 0.7
 
-So the simple rule is nearly as good while everyone is honest. Our model's main advantage is that deleting photos doesn't
-change its answer. With enough money for everyone, the order makes no difference.
+So the simple rule is nearly as good while everyone is honest. Deleting photos doesn't change our model's answer. A rule
+that uses only age shares that strength, and the notebook shows our model beats it by about 2 to 3 points. With enough
+money for everyone, the order makes no difference.
 
 Why predict at all, when the website knows how long each pet has been listed? Pets listed in the same month have waited
 equally long, so their listing dates can't separate them. Pets that have already waited over 100 days should simply go first.
@@ -80,6 +84,7 @@ Pets with basic care at 35 donors per 100 pets, changing one assumption at a tim
 | 10% leave when they can't give to the pet they wanted | 16% | 29% | 29% | 46% | 78% | 88% |
 | 30% leave | 15% | 29% | 28% | 41% | 77% | 70% |
 | 50% leave | 14% | 29% | 26% | 35% | 77% | 49% |
+| 30% leave, and donors arrive with a favourite pet | 15% | 29% | 28% | 41% | 62% | 70% |
 | 25% ask for all of their gift to stay with their pet | 17% | 29% | 30% | 48% | 67% | 94% |
 | 50% ask for that | 17% | 29% | 30% | 48% | 57% | 94% |
 | Everyone asks for that | 17% | 29% | 30% | 48% | 34% | 94% |

@@ -7,11 +7,12 @@
 | People who give | 5 | 16 | 30 |
 | Gifts of RM 30 | RM 150.00 | RM 480.00 | RM 900.00 |
 | Fees for taking gifts by bank transfer | -RM 6.25 | -RM 20.00 | -RM 37.50 |
-| Fees for paying rescuers, one transfer per bowl | -RM 6.25 | -RM 21.25 | -RM 40.00 |
+| Fees for paying rescuers, one transfer per bowl | -RM 5.00 | -RM 20.00 | -RM 40.00 |
 | Running the model | RM 0 | RM 0 | RM 0 |
 | Hosting the demo | RM 0 | RM 0 | RM 0 |
 | Small server a real version may need | -RM 20.80 | -RM 20.80 | -RM 20.80 |
-| **Left for pets** | RM 116.70 | RM 417.95 | RM 801.70 |
+| **Left for pets** | RM 117.95 | RM 419.20 | RM 801.70 |
+| Left after costs, if each donor adds RM 5 and pets get all of the gifts | -RM 9.55 | RM 15.45 | RM 46.70 |
 
 - **Visitors** are people who open the site in a month. We assume each donor gives once.
 - **Giving rates:** the middle one is a benchmark. The low and high ones are our guesses.
@@ -19,6 +20,8 @@
 - **Paying rescuers** costs RM 1.25 a transfer. We assume each RM 25 bowl goes to a different rescuer.
   Many rescuers post more than one pet, and one transfer for all of them would cost less.
 - **The server** costs the same for the whole site, so its share shrinks as more people visit.
+- **The last row** is our proposal: the donor sees and pays RM 5 on top of a RM 30 gift. It covers its own costs
+  from about 10 gifts a month. We haven't tested whether it puts donors off.
 - **Staff time** to check rescuers and payouts isn't included. It may be the largest real cost.
 
 ## Small gifts lose more to fees

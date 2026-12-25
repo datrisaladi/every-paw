@@ -4,7 +4,8 @@ import { bowlOf, give, isHungry, readMoney, room, splitGift } from "./fund.js";
 import { $, el, rm } from "./ui.js";
 
 const AMOUNTS = [10, 30, 50, 100]; // RM
-const BAD_AMOUNT = "Type RM 0.01 to RM 10,000, like 12.50.";
+const SMALLEST = 500; // sen; bank fees would take most of a smaller gift
+const BAD_AMOUNT = "Type RM 5 to RM 10,000, like 12.50.";
 
 /** Where the rest of a gift goes, in words. */
 function restGoesTo(state, pet) {
@@ -32,7 +33,10 @@ export function splitWords(state, pet, amount, keep) {
 export function startGifts(app, onGive, onClose) {
   let pet = null;
 
-  const amountNow = () => readMoney($("amount").value);
+  function amountNow() {
+    const sen = readMoney($("amount").value);
+    return sen !== null && sen >= SMALLEST ? sen : null;
+  }
   const hasChoice = (amount) => amount > room(pet, app.state.pets) && room(pet, app.state.pets, true) > room(pet, app.state.pets);
   const keeps = (amount) => hasChoice(amount) && $("gift-form").elements.rest.value === "keep";
 

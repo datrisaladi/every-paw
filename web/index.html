@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Give | Every Paw</title>
     <meta name="description" content="No seconds until everyone has eaten. Fill a bowl for the pet you pick, and the rest of your gift goes to a shared fund for pets still hungry at month end." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Every Paw" />
+    <meta property="og:title" content="Every Paw: no seconds until everyone has eaten" />
+    <meta property="og:description" content="No seconds until everyone has eaten. Fill a bowl for the pet you pick, and the rest of your gift goes to a shared fund for pets still hungry at month end. Demo with made-up pets and no real payments." />
+    <meta property="og:url" content="https://datrisaladi.github.io/every-paw/web/" />
+    <meta property="og:image" content="https://datrisaladi.github.io/every-paw/docs/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M6 15a10 7 0 0 1 20 0z' fill='%23f0a92b'/><path d='M4 15h24l-3 11H7z' fill='%23c8382e'/></svg>" />
     <link rel="stylesheet" href="styles.css" />
   </head>
@@ -21,7 +30,7 @@
     </header>
 
     <main>
-      <p id="loading" class="loading">Loading the pets. If nothing appears, open this page from a web address, not as a file, with JavaScript on.</p>
+      <p id="loading" class="loading" role="status">Loading the pets. If this stays for more than a minute, check your connection, turn JavaScript on, and open this page from a web address, not as a file.</p>
 
       <section id="view-give" aria-labelledby="title-give" hidden>
         <div class="intro">
@@ -130,7 +139,7 @@
             <h3>What matters most here</h3>
             <ul id="reasons" class="reasons"></ul>
             <p class="soft">We change one detail at a time to a typical value and see how far the answer moves. These are patterns, not causes.</p>
-            <p class="soft">Photos, videos, fee, name and description don't count, because they're easy to change just to move up the line. On a real site, the days listed would come from the site's own records, not from the rescuer.</p>
+            <p class="soft">Photos, videos, fee, name and description don't count, because they're easy to change just to move up the line. On a real site, the days listed would come from the site's own records, and the monthly cost would be a set amount for each type and size.</p>
             <button class="button" id="add" type="button">Add to the page</button>
             <p id="add-status" class="add-status" role="status" tabindex="-1"></p>
             <p id="answer-spoken" class="spoken" role="status"></p>
@@ -139,7 +148,7 @@
 
         <section class="payout-sheet" aria-labelledby="payouts-title">
           <h2 id="payouts-title" tabindex="-1">Payout sheet</h2>
-          <p>Money belongs to rescuers, not to pets. Each rescuer gets one payout a month. A payout waits for a manual check if the rescuer is new, if two listings match in every detail and share an area or a name, or if one rescuer would get more than RM 200 and more than 30% of the fund's money.</p>
+          <p>Money belongs to rescuers, not to pets. Each rescuer gets one payout a month. A payout waits for a manual check if the rescuer is new, if two listings match in every detail and share an area or a name, if a pet's monthly cost is over RM 300, or if one rescuer would get more than RM 200 and more than 30% of the fund's money.</p>
           <div id="payouts"></div>
           <p class="soft">This page only shows the rules. A real launch needs a small server to check who rescuers are, block bots and confirm payments. We haven't built that.</p>
         </section>
@@ -199,7 +208,7 @@
             <li class="ours"><span>Our rule</span><span class="bar" style="--part: 78%"></span><strong>78%</strong></li>
             <li><span>Donors can't choose</span><span class="bar" style="--part: 94%"></span><strong>94%</strong></li>
           </ul>
-          <p>If nobody minded, sending every gift straight to the fund would feed the most pets. It stops being better once about 22% of donors leave because they can't choose. We haven't measured that with real people, so we kept the choice.</p>
+          <p>If nobody minded, sending every gift straight to the fund would feed the most pets. It stops being better once about 22% of donors leave because they can't choose. That assumes donors rarely want a pet that has already eaten. If they arrive with a favourite and leave when it can't be picked, our rule loses donors too, and the limit is about 44%. We haven't measured either with real people, so we kept the choice.</p>
           <p>Keeping has a cost too. If half of donors ask to keep all of their gift for their pet, our rule reaches 57%. If everyone does, it reaches 34%.</p>
           <p>Fed pets move down the page, so less appealing pets come up. If that puts donors off, our rule raises less money than no fund: 11% less in a mild case, where 68% of waiting pets reach basic care, and 26% less in a stronger one, where 54% do.</p>
         </section>
@@ -211,7 +220,7 @@
           <ul>
             <li><strong>Against random order,</strong> the model adds about 5 to 9 points.</li>
             <li><strong>Against a simple age-and-photo rule,</strong> it adds only about 1 to 1.5 points while everyone is honest.</li>
-            <li><strong>If 3 in 10 rescuers delete photos to look needier,</strong> it adds 3 to 7 points over the simple rule. Our model ignores photos, so deleting them doesn't change its answer.</li>
+            <li><strong>If photos are deleted for 3 in 10 pets to look needier,</strong> it adds 3 to 7 points over the simple rule. Our model ignores photos, so deleting them doesn't change its answer. A rule that uses only age shares that strength, and our model beats it by about 2 to 3 points.</li>
             <li><strong>With enough money for everyone,</strong> the order makes no difference.</li>
           </ul>
           <p>Its typical AUC is 0.735, where 0.5 is guessing and 1.0 is perfect. On pets still waiting after a month, the ones the fund pays, it is 0.687. It was tested on rescuers it had never seen. A rescuer could still lie about age or breed.</p>
@@ -278,11 +287,11 @@
       <canvas id="card" width="1080" height="1080" role="img"></canvas>
       <dl class="where" id="where"></dl>
       <p class="strong">Demo only, nothing was charged.</p>
-      <div class="actions">
+      <div class="actions stay">
+        <p class="hint" id="save-status" role="status"></p>
         <button class="button" id="receipt-close" type="button">Done</button>
         <button class="button secondary" id="save-card" type="button">Save card</button>
       </div>
-      <p class="hint" id="save-status" role="status"></p>
     </dialog>
 
     <script type="module" src="app.js"></script>

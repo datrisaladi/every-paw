@@ -23,8 +23,8 @@ online, money tends to pile up on the most appealing ones while others get nothi
    monthly need.
 2. **The rest is passed on.** Anything above one bowl goes to a shared fund, and the page says so before they give.
    Donors can also keep all of it for their pet.
-3. **Empty bowls come first.** At month end the fund fills empty bowls, starting with the pets our model expects to wait
-   longest for a home.
+3. **Empty bowls come first.** At month end the fund fills empty bowls. Pets listed for over 100 days go first, then the
+   pets our model expects to wait longest for a home.
 4. **Then seconds.** Once every pet has a bowl, gifts cover the rest of each pet's monthly need.
 
 ## Results so far
@@ -47,12 +47,14 @@ Waiting pets with basic care at month end:
 
 **These are simulated months, not real donations.** Pets' waiting times come from real PetFinder.my listings and gift
 sizes from 278,060 real gifts. How donors choose a pet is an assumption. Taking the choice away reaches more pets, but
-only until about 22% of donors leave because of it. We haven't tested any of this with real donors yet.
+only until about 22% of donors leave because of it, or about 44% if donors arrive with a favourite pet and leave when it
+has already eaten. We haven't tested any of this with real donors yet.
 
 **The wait-time model** finds 47% of the longest-waiting pets in its top quarter, on rescuers it has never seen. Picking at
 random finds 25%, and a simple age-and-photo rule 39%. In the fund it adds only 1 to 1.5 points over that simple rule while
-everyone is honest. Its real advantage is that it ignores details people can easily change, so deleting photos to look
-needier doesn't work. Someone could still lie about a pet's age, so a person should check before money is paid.
+everyone is honest. It ignores details people can easily change, so deleting photos to look needier doesn't work. A rule
+that uses only age shares that strength, and the model beats it by about 2 to 3 points. Someone could still lie about a
+pet's age, so a person should check before money is paid.
 
 Full results and limits: [comparing the rules](reports/policies.md) · [the wait-time model](reports/wait_model.md) ·
 [how donors give](reports/donors.md) · [what it costs to run](reports/costs.md)
@@ -75,7 +77,7 @@ Then open http://localhost:8090.
 ```bash
 pip install -r requirements.txt
 python scripts/get_charity_data.py    # 36 MB from UCI
-python scripts/get_pet_data.py        # 2.9 GB, needs a Kaggle account that joined the hackathon
+python scripts/get_pet_data.py        # 3.5 GB, needs a Kaggle account that joined the hackathon
 python scripts/analyse_donors.py      # writes reports/donors.md
 python scripts/train_wait_model.py    # writes reports/wait_model.md, about a minute
 python scripts/compare_policies.py    # writes reports/policies.md, about a minute

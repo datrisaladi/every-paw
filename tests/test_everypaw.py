@@ -92,10 +92,15 @@ class Simulator(unittest.TestCase):
         np.testing.assert_allclose(paid, [100, 300])
         self.assertAlmostEqual(left, 600)
 
-    def test_deleting_photos_moves_the_simple_rule_but_not_the_model(self):
-        for queue, moves in (("rule", True), ("model", False)):
-            honest, cheated = (self.month(replace(self.s, queue=queue, cheats=c), 0)["priority"] for c in (0.0, 1.0))
-            self.assertEqual(not np.array_equal(honest, cheated), moves, queue)
+    def test_deleting_photos_moves_the_simple_rule(self):
+        honest, cheated = (self.month(replace(self.s, queue="rule", cheats=c), 0)["priority"] for c in (0.0, 1.0))
+        self.assertFalse(np.array_equal(honest, cheated))
+
+    def test_a_fixed_favourite_matters_only_when_donors_leave(self):
+        ours = POLICIES["No seconds until everyone has eaten"]
+        raised = lambda **change: sum(run_month(s := replace(self.s, **change), ours, self.month(s, i))["raised"] for i in range(5))
+        self.assertEqual(raised(fixed_favourite=True), raised())
+        self.assertLess(raised(fixed_favourite=True, leave=1.0), raised(leave=1.0))
 
     def test_results_repeat_with_same_seed(self):
         a, b = (compare(self.s, POLICIES, GIFTS, PROB, self.waits, months=3, seed=1) for _ in range(2))

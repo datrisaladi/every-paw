@@ -131,6 +131,7 @@ dialog fieldset, dialog .field { margin-top: 16px; }
 /* Keeps the Give button in sight when the form is taller than the screen */
 .actions.stay { position: sticky; bottom: -22px; margin: 6px -22px -22px; padding: 12px 22px 22px; background: var(--card); }
 .actions #confirm, .actions #receipt-close { flex: 1; }
+#save-status { flex-basis: 100%; min-height: 0; }
 #card { display: block; width: min(100%, 270px); margin: 14px auto; border-radius: 12px; }
 .where { margin-bottom: 12px; }
 .where div { display: flex; justify-content: space-between; gap: 16px; padding-block: 5px; font-variant-numeric: tabular-nums; }
@@ -241,4 +242,11 @@ td { font-variant-numeric: tabular-nums; }
   .panel { padding: 16px; }
   .table svg { width: 25px; }
   th, td { padding: 10px 7px; }
+}
+/* Short phones: a tighter gift form, so both choices for the rest show above the Give button */
+@media (max-height: 700px) {
+  dialog { padding-top: 14px; }
+  dialog fieldset, dialog .field { margin-top: 8px; }
+  dialog legend { margin-bottom: 4px; }
+  .actions.stay { padding: 8px 22px 14px; }
 }
