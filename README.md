@@ -2,7 +2,9 @@
 
 **Donors pick a pet. Nobody gets seconds until everyone has eaten.**
 
-![Status](https://img.shields.io/badge/status-working%20demo-orange)
+[**Try the live demo**](https://datrisaladi.github.io/every-paw/web/): made-up pets, no real payments
+
+![Tests](https://github.com/datrisaladi/every-paw/actions/workflows/tests.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -57,7 +59,8 @@ Full results and limits: [comparing the rules](reports/policies.md) · [the wait
 
 ## Try the website
 
-It uses made-up pets and takes no real payments. The model runs in the browser, so there is no server to pay for.
+Open the [live demo](https://datrisaladi.github.io/every-paw/web/), or run it on your own computer. The model runs in the
+browser, so there is no server to pay for.
 
 ```bash
 git clone https://github.com/datrisaladi/every-paw.git
@@ -107,7 +110,8 @@ tests/                          checks such as "no money is created or lost"
 - [x] Train the wait-time model and test it on rescuers it has never seen
 - [x] Run the model inside the website
 - [ ] Ask real people what they'd do when they see the split
-- [ ] Publish the website and the Kaggle notebook
+- [x] Publish the website
+- [ ] Publish the Kaggle notebook
 - [ ] Record the video and submit
 
 ## Contributing
