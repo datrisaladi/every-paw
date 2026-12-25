@@ -4,5 +4,13 @@ Nothing in `data/raw/` is committed to git.
 
 | Dataset | Used for | How to get it | Terms |
 |---|---|---|---|
-| Faunalytics donor survey (US, 2019) | How unevenly people give | `python scripts/get_donor_data.py` | Public on [OSF](https://osf.io/yq5g8/), but no licence is stated. Credit it, link to it, don't re-upload it. |
-| PetFinder.my data | Wait-time model (next step) | Join the [competition](https://www.kaggle.com/competitions/petfinder-ai-fur-good/data), accept the rules, download to `data/raw/petfinder/` | Non-commercial and academic use. Must not be shared with anyone outside the competition. |
+| PetFinder.my listings and photo scores | Wait-time model, simulator | Join the [hackathon](https://www.kaggle.com/competitions/petfinder-ai-fur-good), then `python scripts/get_pet_data.py` | The files must not be shared outside the competition. The organiser allows trained models and small credited examples in a public demo. |
+| KDD Cup 1998 charity gifts | How uneven gift sizes are | `python scripts/get_charity_data.py` (36 MB) | [CC BY 4.0 on UCI](https://doi.org/10.24432/C5401H). Credit Parsa, I. (1998). |
+
+Two small files made from the charity gifts are included, so you can try the project without that download:
+
+- `gift_sizes.csv`: how many real gifts there were of each size. Sizes given by fewer than 10 people are left out.
+- `made_up_donors.csv`: 5,000 donors who don't exist but follow the same patterns. See [how donors give](../reports/donors.md).
+
+The original 1998 notes ask people who use the charity data to tell the contacts named there about their results, and
+not to name the charity in teaching material. We don't name it.

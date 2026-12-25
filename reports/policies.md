@@ -1,68 +1,111 @@
-# Which way of sharing donations works best?
+# Which rule for sharing donations works best?
 
-**Simulated results.** Only the spread of gift sizes comes from real donors. Pets, visitors and how
-donors choose are assumptions (see `Settings` in `src/everypaw/simulator.py`).
+**Simulated months, not real donations.** We follow 200 newly listed pets for a month. How long each pet waits and what
+our model predicted for it come from real PetFinder.my listings. How uneven the gifts are comes from 278,060 real gifts.
+How donors choose a pet, the typical gift (RM 30) and the typical monthly need (RM 100) are assumptions.
 
-| Policy | Raised per month | Pets with nothing | Pets reaching basic care | Longest-waiting pets reaching basic care | Total need met |
-|---|---|---|---|---|---|
-| Popular first | RM 12,192 ± 256 | 66% | 31% | 14% | 28% |
-| Longest wait first | RM 8,047 ± 218 | 74% | 22% | 37% | 19% |
-| Equal split | RM 14,171 ± 280 | 0% | 100% | 100% | 64% |
-| Popular first + fund | RM 12,192 ± 256 | 1% | 99% | 100% | 57% |
-| Longest wait first + fund | RM 8,047 ± 218 | 11% | 88% | 96% | 38% |
-| Popular first + fund + 10% | RM 12,300 ± 261 | 0% | 100% | 100% | 58% |
+## Pets still waiting at month end that have basic care
 
-Basic care means at least 25% of a pet's monthly cost. The range on money raised covers random variation
-between simulated months only, not uncertainty about the assumptions.
+Basic care, or one bowl, is 25% of a pet's monthly need. Columns show how many people give for every 100 pets.
 
-![Policy comparison](policies.png)
+| Rule | 10 donors | 35 donors | 90 donors | 180 donors |
+|---|---|---|---|---|
+| No fund | 6% | 16% | 37% | 72% |
+| No fund, hungry pets shown first | 8% | 29% | 73% | 100% |
+| Share leftovers | 8% | 30% | 81% | 100% |
+| Full pets stay open | 10% | 48% | 100% | 100% |
+| No seconds until everyone has eaten | 21% | 78% | 100% | 100% |
+| Donors can't choose | 28% | 94% | 100% | 100% |
 
-## How many donors could we afford to lose?
+![Pets with basic care by number of donors](policies.png)
 
-- The fund still meets more need than popular-first until **55%** of donors walk away because of it.
-- Equal split beats the fund only if fewer than **13%** of donors leave because they can't choose a pet.
+- **No fund:** the most appealing pets are shown first. A pet closes when its full monthly need is met.
+- **Hungry pets shown first:** the same, but pets without basic care move to the top of the page.
+- **Share leftovers:** what a gift adds beyond the pet's full need goes to a shared fund. This was our first design.
+- **Full pets stay open:** donors may still pick a full pet, and the gift goes to the fund.
+- **No seconds until everyone has eaten:** a gift fills one bowl for the pet the donor picks and the rest goes to the fund.
+  Fed pets move down the page. Once every pet has a bowl, donors can fill the rest of their need. **This is our rule.**
+- **Donors can't choose:** everything goes to the fund.
 
-Neither number has been measured with real people yet.
+At month end the fund gives one bowl to each pet still waiting, longest predicted wait first, then shares the rest by need.
+
+## The full picture at 35 donors per 100 pets
+
+| Rule | Raised | Pets with nothing | Pets with basic care | Longest-waiting pets with basic care | Total need met | Money that reached the chosen pet |
+|---|---|---|---|---|---|---|
+| No fund | RM 2,660 ± 72 | 81% | 16% | 13% | 12% | 100% |
+| No fund, hungry pets shown first | RM 2,660 ± 72 | 66% | 29% | 24% | 15% | 100% |
+| Share leftovers | RM 2,660 ± 72 | 66% | 30% | 32% | 16% | 86% |
+| Full pets stay open | RM 2,660 ± 72 | 50% | 48% | 55% | 18% | 65% |
+| No seconds until everyone has eaten | RM 2,660 ± 72 | 20% | 78% | 83% | 20% | 53% |
+| Donors can't choose | RM 2,660 ± 72 | 6% | 94% | 96% | 25% | 0% |
+
+The money raised is the same for every rule here because we don't assume that any rule attracts more donors.
+
+**Choice has a price.** If nobody minded, taking away the choice would feed the most pets. It stops being better once
+about 22% of donors leave because they can't choose. We haven't measured that with real people.
 
 ## What does the wait-time model add?
 
-When money is short (80 visitors), the fund pays the longest predicted wait first:
+When there isn't enough for every pet, the order the fund pays in decides who gets a bowl. Longest-waiting pets with basic
+care under our rule:
 
-| Prediction quality (correlation) | Longest-waiting pets reaching basic care |
-|---|---|
-| 0.0 | 56% |
-| 0.3 | 67% |
-| 0.5 | 75% |
-| 0.7 | 84% |
-| 0.9 | 93% |
+| Who the fund pays first | 10 donors | 20 donors | 35 donors |
+|---|---|---|---|
+| Random order | 19% | 40% | 75% |
+| Simple age-and-photo rule | 23% | 47% | 81% |
+| Simple rule, if 3 in 10 rescuers delete their photos | 19% | 42% | 79% |
+| Our model (ignores photos) | 24% | 49% | 82% |
+| Perfect prediction (can't be reached) | 29% | 60% | 96% |
 
-## Pay at month end, or predict gaps in advance?
+How many points our model adds at 10 / 20 / 35 donors:
 
-Paying once the month's gaps are known meets 58% of need, against 52% when gaps are guessed
-in advance (with an assumed 0.5 correlation). Predicting who will be missed isn't needed.
+- Against random order: 5.3 ± 0.7 / 8.6 ± 0.8 / 6.9 ± 0.8
+- Against the simple rule: 1.0 ± 0.5 / 1.5 ± 0.6 / 1.0 ± 0.5
+- Against the simple rule when 3 in 10 rescuers delete photos to look needier: 4.4 ± 0.7 / 6.6 ± 0.7 / 3.0 ± 0.7
+
+So the simple rule is nearly as good while everyone is honest. Our model's main advantage is that deleting photos doesn't
+change its answer. With enough money for everyone, the order makes no difference.
+
+Why predict at all, when the website knows how long each pet has been listed? Pets listed in the same month have waited
+equally long, so their listing dates can't separate them. Pets that have already waited over 100 days should simply go first.
 
 ## Does it hold if the assumptions are wrong?
 
-Pets reaching basic care:
+Pets with basic care at 35 donors per 100 pets, changing one assumption at a time:
 
-| Changed assumption | Popular first | Popular first + fund | Equal split |
-|---|---|---|---|
-| Few visitors (80) | 14% | 63% | 54% |
-| Many visitors (400) | 50% | 100% | 100% |
-| Page looks don't affect giving | 25% | 95% | 95% |
-| Page looks matter twice as much | 35% | 100% | 100% |
-| Donors care less about looks | 31% | 100% | 100% |
-| Donors care more about looks | 30% | 99% | 100% |
-| Donors look at few pets | 29% | 100% | 100% |
-| Donors look at many pets | 32% | 99% | 99% |
-| Small gifts (RM 12) | 19% | 52% | 63% |
-| No link between looks and wait | 31% | 100% | 100% |
-| Fewer very large gifts | 27% | 45% | 81% |
+| Changed assumption | No fund | No fund, hungry pets shown first | Share leftovers | Full pets stay open | No seconds until everyone has eaten | Donors can't choose |
+|---|---|---|---|---|---|---|
+| None | 17% | 29% | 30% | 48% | 78% | 94% |
+| 10% leave when they can't give to the pet they wanted | 16% | 29% | 29% | 46% | 78% | 88% |
+| 30% leave | 15% | 29% | 28% | 41% | 77% | 70% |
+| 50% leave | 14% | 29% | 26% | 35% | 77% | 49% |
+| 25% ask for all of their gift to stay with their pet | 17% | 29% | 30% | 48% | 67% | 94% |
+| 50% ask for that | 17% | 29% | 30% | 48% | 57% | 94% |
+| Everyone asks for that | 17% | 29% | 30% | 48% | 34% | 94% |
+| Less appealing pets on top put some donors off | 17% | 25% | 30% | 48% | 68% | 94% |
+| They put many donors off | 17% | 20% | 30% | 48% | 54% | 94% |
+| Donors care less about looks | 17% | 30% | 31% | 43% | 77% | 94% |
+| Donors care more about looks | 15% | 29% | 31% | 59% | 78% | 94% |
+| Donors look at few pets | 14% | 29% | 31% | 62% | 78% | 94% |
+| Donors look at many pets | 21% | 27% | 31% | 40% | 78% | 94% |
+| Typical gift is RM 12 | 8% | 13% | 10% | 12% | 23% | 40% |
+| Typical gift is RM 60 | 24% | 40% | 78% | 99% | 100% | 100% |
+| No link between looks and wait | 19% | 35% | 35% | 54% | 83% | 94% |
+| Strong link between looks and wait | 13% | 24% | 26% | 40% | 72% | 94% |
+| A bowl is 15% of monthly need | 18% | 38% | 41% | 71% | 100% | 100% |
+| A bowl is 50% of monthly need | 12% | 17% | 19% | 26% | 31% | 50% |
+| Made-up donors instead of real ones | 16% | 29% | 24% | 39% | 67% | 87% |
+
+If less appealing pets at the top of the page put donors off, our rule raises less money than no fund: 11% less in the first
+case and 26% less in the second.
 
 ## Limits
 
-- Survey amounts are yearly totals per charity, used as a stand-in for the spread of single gifts. If real single gifts
-  are more even, less money overflows into the fund and the gain is smaller (see "Fewer very large gifts").
-- Without a fund, money above a pet's monthly need isn't lost; it could cover later months. This one-month model
-  doesn't count that.
-- Equal split is shown at its best: it assumes nobody minds losing the choice of pet.
+- Nobody has tested this with real donors yet. These numbers compare rules; they don't forecast money.
+- The gifts were sent by post to a US veterans charity in 1994-96, so online gifts to pets in Malaysia may differ.
+- Real listings don't show how appealing donors find each pet. We assume appealing pets tend to wait less.
+- We follow newly listed pets only. A real page also has pets that have already waited for months.
+- Without a fund, money above a pet's monthly need isn't lost; it could cover later months. We don't count that.
+- An earlier version of this report said sharing leftovers brings 99% of pets to basic care. It used yearly totals in
+  place of single gifts and counted pets that had already been adopted. That number was wrong.

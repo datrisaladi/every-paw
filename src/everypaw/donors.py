@@ -1,4 +1,4 @@
-"""Load the animal-donor survey and turn it into realistic gift sizes."""
+"""Real charity gifts from 1994-96, and made-up donors that follow the same patterns."""
 
 from __future__ import annotations
 
@@ -6,68 +6,63 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.stats import norm
 
 ROOT = Path(__file__).resolve().parents[2]
-SURVEY = ROOT / "data" / "raw" / "faunalytics" / "animal_donors.csv"
+RECORDS = ROOT / "data" / "raw" / "charity_1998" / "cup98lrn.zip"
+MADE_UP = ROOT / "data" / "made_up_donors.csv"
+GIFT_SIZES = ROOT / "data" / "gift_sizes.csv"  # how many real gifts there were of each size
+GIFT_COLUMNS = [f"RAMNT_{i}" for i in range(3, 25)]  # one column per mailing, June 1994 to June 1996
 
-INCOME = {1: "Under $25k", 2: "$25k-50k", 3: "$50k-75k", 4: "$75k-100k", 5: "$100k+"}
 
-
-def load_pet_donors(path: Path = SURVEY) -> pd.DataFrame:
-    """Return people who gave money to a pet charity, one row each, with clear column names."""
+def load_gifts(path: Path = RECORDS) -> pd.DataFrame:
+    """One row per gift: which donor (just a row number) and how many dollars."""
     if not path.exists():
-        raise FileNotFoundError(f"{path} is missing. Run: python scripts/get_donor_data.py")
-    raw = pd.read_csv(path, encoding="cp1252")
-    raw = raw[(raw["orgs.pets"] == 1) & raw["total.animal.amount"].notna()]
-
-    donors = pd.DataFrame(
-        {
-            "annual_usd": raw["total.animal.amount"].astype(float),
-            # A few people typed 50 or 99 charities; cap them so they don't shrink the gift size.
-            "charities": raw["number.animal.orgs"].clip(upper=20).astype(float),
-            "recurring": raw["recurring"].eq(1),
-            "online": raw["donation.method_online"].eq(1),
-            "has_dog": raw["pets_3"].eq(1),
-            "has_cat": raw["pets_2"].eq(1),
-            "has_pet": raw["pets_1"].ne(1),
-            "income": raw["income"].map(INCOME),
-            "weight": raw["weightvec"].astype(float),
-        }
-    ).reset_index(drop=True)
-    donors["per_charity_usd"] = donors["annual_usd"] / donors["charities"]
-    return donors
+        raise FileNotFoundError(f"{path} is missing. Run: python scripts/get_charity_data.py")
+    wide = pd.read_csv(path, usecols=GIFT_COLUMNS).apply(pd.to_numeric, errors="coerce")
+    amounts = wide.to_numpy()
+    donor, mailing = np.nonzero(amounts > 0)
+    return pd.DataFrame({"donor": donor, "usd": amounts[donor, mailing]})
 
 
-def weighted_quantile(values, weights, q):
-    """Quantile where each person counts according to their survey weight."""
-    values, weights = np.asarray(values, float), np.asarray(weights, float)
-    order = np.argsort(values)
-    values, weights = values[order], weights[order]
-    position = (np.cumsum(weights) - 0.5 * weights) / weights.sum()
-    return np.interp(q, position, values)
+def donor_table(gifts: pd.DataFrame) -> pd.DataFrame:
+    """One row per donor: number of gifts in the two years, and their usual (median) gift."""
+    return gifts.groupby("donor")["usd"].agg(gifts="size", usual_usd="median").reset_index(drop=True)
 
 
-def weighted_share(flag, weights) -> float:
-    return float(np.average(np.asarray(flag, float), weights=weights))
+def make_donors(real: pd.DataFrame, n: int, seed: int = 0, min_people: int = 10) -> pd.DataFrame:
+    """Made-up donors with the same mix of habits, and the same link between them, as real donors.
 
-
-def top_share(values, weights, top: float = 0.1) -> float:
-    """Share of all money given by the most generous `top` fraction of donors."""
-    values, weights = np.asarray(values, float), np.asarray(weights, float)
-    order = np.argsort(-values)
-    values, weights = values[order], weights[order]
-    people = np.concatenate([[0], np.cumsum(weights) / weights.sum()])
-    money = np.concatenate([[0], np.cumsum(values * weights) / (values * weights).sum()])
-    return float(np.interp(top, people, money))
-
-
-def gift_shape(donors: pd.DataFrame, cap_quantile: float = 0.99) -> tuple[np.ndarray, np.ndarray]:
-    """Gift sizes relative to the typical (median) gift, plus sampling probabilities.
-
-    The survey gives yearly totals in US dollars, not single gifts in ringgit, so we keep only the
-    *shape* (how uneven giving is) and set the typical gift separately in the simulator.
+    1. Measure how the two habits move together (rank correlation).
+    2. Draw pairs of bell-curve numbers with that link (a Gaussian copula).
+    3. Swap each number for the real value at the same rank.
+    Values shared by fewer than `min_people` real donors are dropped first, so no unusual person shows through.
     """
-    value, weight = donors["per_charity_usd"].to_numpy(), donors["weight"].to_numpy()
-    cap = weighted_quantile(value, weight, cap_quantile)
-    shape = np.minimum(value, cap) / weighted_quantile(value, weight, 0.5)
-    return shape, weight / weight.sum()
+    common = real.copy()
+    for column in real:
+        common = common[common[column].map(common[column].value_counts()) >= min_people]
+    link = 2 * np.sin(np.pi / 6 * common["gifts"].corr(common["usual_usd"], method="spearman"))
+    rng = np.random.default_rng(seed)
+    first = rng.standard_normal(n)
+    second = link * first + np.sqrt(1 - link**2) * rng.standard_normal(n)
+    return pd.DataFrame(
+        {c: np.quantile(common[c], norm.cdf(z), method="inverted_cdf") for c, z in (("gifts", first), ("usual_usd", second))}
+    )
+
+
+def top_share(values, top: float = 0.1) -> float:
+    """Share of all money given by the most generous `top` fraction."""
+    ordered = np.sort(np.asarray(values, float))[::-1]
+    people = np.arange(len(ordered) + 1) / len(ordered)
+    return float(np.interp(top, people, np.concatenate([[0], np.cumsum(ordered) / ordered.sum()])))
+
+
+def gift_shape(usd, weights=None) -> tuple[np.ndarray, np.ndarray]:
+    """Gift sizes relative to the typical (median) gift, and how often each size turns up.
+
+    The gifts are US dollars from the 1990s, so we keep only how uneven they are. The simulator sets
+    the typical gift in ringgit separately.
+    """
+    counts = pd.Series(1.0 if weights is None else np.asarray(weights, float), index=np.asarray(usd, float)).groupby(level=0).sum()
+    middle = counts.index[np.searchsorted(counts.cumsum(), counts.sum() / 2)]
+    return (counts.index / middle).to_numpy(), (counts / counts.sum()).to_numpy()

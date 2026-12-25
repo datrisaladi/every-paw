@@ -1,4 +1,8 @@
-"""Compare ways of sharing donations. Writes reports/policies.md and .png (about a minute)."""
+"""Compare rules for sharing donations, using real gift sizes and real pets.
+
+Writes reports/policies.md and .png (about a minute). Needs scripts/get_charity_data.py and
+scripts/train_wait_model.py to have been run first.
+"""
 
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -6,111 +10,143 @@ from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from everypaw.donors import gift_shape, load_pet_donors
-from everypaw.simulator import POLICIES, Policy, Settings, compare
+from everypaw.donors import MADE_UP, gift_shape, load_gifts
+from everypaw.simulator import POLICIES, Settings, compare
 
-POPULAR, WAIT, EQUAL, OURS = "Popular first", "Longest wait first", "Equal split", "Popular first + fund"
+WAITS = ROOT / "models" / "wait_predictions.csv"
+NO_FUND, HUNGRY, LEFTOVERS, OPEN, OURS, NO_CHOICE = POLICIES
 BASE = Settings()
-SCARCE = replace(BASE, visitors=80)
+LEVELS = [5, 10, 20, 35, 60, 90, 130, 180]
+SHOWN = [10, 35, 90, 180]
+LEAVE = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]
+QUEUES = {
+    "Random order": dict(queue="random"),
+    "Simple age-and-photo rule": dict(queue="rule"),
+    "Simple rule, if 3 in 10 rescuers delete their photos": dict(queue="rule", cheats=0.3),
+    "Our model (ignores photos)": dict(queue="model"),
+    "Perfect prediction (can't be reached)": dict(queue="perfect"),
+}
+SHORT = [10, 20, 35]
 CHECKS = {
-    "Few visitors (80)": dict(visitors=80),
-    "Many visitors (400)": dict(visitors=400),
-    "Page looks don't affect giving": dict(page_pull=0.0),
-    "Page looks matter twice as much": dict(page_pull=0.5),
+    "10% leave when they can't give to the pet they wanted": dict(leave=0.1),
+    "30% leave": dict(leave=0.3),
+    "50% leave": dict(leave=0.5),
+    "25% ask for all of their gift to stay with their pet": dict(keep=0.25),
+    "50% ask for that": dict(keep=0.5),
+    "Everyone asks for that": dict(keep=1.0),
+    "Less appealing pets on top put some donors off": dict(page_pull=0.25),
+    "They put many donors off": dict(page_pull=0.75),
     "Donors care less about looks": dict(appeal_pull=0.5),
     "Donors care more about looks": dict(appeal_pull=2.0),
     "Donors look at few pets": dict(attention=5.0),
     "Donors look at many pets": dict(attention=50.0),
-    "Small gifts (RM 12)": dict(median_gift=12.0),
+    "Typical gift is RM 12": dict(median_gift=12.0),
+    "Typical gift is RM 60": dict(median_gift=60.0),
     "No link between looks and wait": dict(appeal_wait_corr=0.0),
+    "Strong link between looks and wait": dict(appeal_wait_corr=-0.7),
+    "A bowl is 15% of monthly need": dict(basic=0.15),
+    "A bowl is 50% of monthly need": dict(basic=0.5),
 }
-LEAVE = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6]
 
 
 def job(task):
-    label, settings, policies, cap, months, put_off = task
-    gifts, prob = gift_shape(load_pet_donors(), cap)
-    result = compare(settings, policies, gifts, prob, months=months, put_off=put_off)
-    return label, result
+    label, settings, names, gifts, months = task
+    return label, compare(settings, {n: POLICIES[n] for n in names}, *gifts, pd.read_csv(WAITS), months=months)
 
 
 def ci(x):
-    return x.mean(), 1.96 * x.std(ddof=1) / np.sqrt(len(x))
+    return np.nanmean(x), 1.96 * np.nanstd(x, ddof=1) / np.sqrt(np.isfinite(x).sum())
 
 
-def crossing(xs, ys, target):
-    """First x where a falling curve drops below target, or None if it never does."""
-    for x0, x1, y0, y1 in zip(xs, xs[1:], ys, ys[1:]):
-        if y0 >= target > y1:
-            return x0 + (y0 - target) / (y0 - y1) * (x1 - x0)
+def crossing(xs, a, b):
+    """First x where curve a drops below curve b, or None."""
+    gap = np.asarray(a) - np.asarray(b)
+    for i in range(len(xs) - 1):
+        if gap[i] >= 0 > gap[i + 1]:
+            return xs[i] + gap[i] / (gap[i] - gap[i + 1]) * (xs[i + 1] - xs[i])
     return None
 
 
 def main() -> None:
-    pick = lambda *names: {n: POLICIES[n] for n in names}
-    tasks = [(("main", i), BASE, {n: p}, 0.99, 200, None) for i, (n, p) in enumerate(POLICIES.items())]
-    tasks += [(("leave", n, x), BASE, pick(n), 0.99, 80, {n: x}) for x in LEAVE for n in (OURS, EQUAL)]
-    tasks += [(("skill", k), replace(SCARCE, wait_skill=k), pick(OURS), 0.99, 150, None) for k in (0.0, 0.3, 0.5, 0.7, 0.9)]
-    tasks += [(("payout", n), BASE, {n: Policy(overflow=True, payout=n)}, 0.99, 100, None) for n in ("month_end", "forecast")]
-    tasks += [(("check", n), replace(BASE, **c), pick(POPULAR, OURS, EQUAL), 0.99, 60, None) for n, c in CHECKS.items()]
-    tasks += [(("check", "Fewer very large gifts"), BASE, pick(POPULAR, OURS, EQUAL), 0.75, 60, None)]
-    with ProcessPoolExecutor(max_workers=4) as pool:
+    if not WAITS.exists():
+        raise SystemExit(f"{WAITS} is missing. Run: python scripts/train_wait_model.py")
+    real = gift_shape(load_gifts()["usd"])
+    made_up = pd.read_csv(MADE_UP)
+    fake = gift_shape(made_up["usual_usd"], made_up["gifts"])
+    everyone = list(POLICIES)
+    tasks = [(("level", d), replace(BASE, donors_per_100=d), everyone, real, 150) for d in LEVELS]
+    tasks += [(("queue", d, q), replace(BASE, donors_per_100=d, **c), [OURS], real, 200) for d in SHORT for q, c in QUEUES.items()]
+    tasks += [(("leave", x), replace(BASE, leave=x), [OURS, NO_CHOICE], real, 100) for x in LEAVE]
+    tasks += [(("check", n), replace(BASE, **c), everyone, real, 60) for n, c in CHECKS.items()]
+    tasks += [(("check", "Made-up donors instead of real ones"), BASE, everyone, fake, 60)]
+    with ProcessPoolExecutor(max_workers=6) as pool:
         done = dict(pool.map(job, tasks))
 
-    main_runs = {n: done[("main", i)][n] for i, n in enumerate(POLICIES)}
-    leave = {n: [done[("leave", n, x)][n] for x in LEAVE] for n in (OURS, EQUAL)}
-    popular_need = main_runs[POPULAR]["need_met"].mean()
-    ours_need = main_runs[OURS]["need_met"].mean()
-    ours_limit = crossing(LEAVE, [r["need_met"].mean() for r in leave[OURS]], popular_need)
-    equal_limit = crossing(LEAVE, [r["need_met"].mean() for r in leave[EQUAL]], ours_need)
-    as_text = lambda x: f"{x:.0%}" if x is not None else f"more than {LEAVE[-1]:.0%}"
+    average = lambda r, name, key: np.nanmean(r[name][key])
+    levels = {d: done[("level", d)] for d in LEVELS}
+    base = levels[35]
+    header = "| Rule | " + " | ".join(f"{d} donors" for d in SHOWN) + " |"
 
-    out = ["# Which way of sharing donations works best?", ""]
-    out += ["**Simulated results.** Only the spread of gift sizes comes from real donors. Pets, visitors and how", "donors choose are assumptions (see `Settings` in `src/everypaw/simulator.py`).", ""]
-    out += ["| Policy | Raised per month | Pets with nothing | Pets reaching basic care | Longest-waiting pets reaching basic care | Total need met |", "|---|---|---|---|---|---|"]
-    for name, r in main_runs.items():
-        raised, spread = ci(r["raised"])
-        out.append(f"| {name} | RM {raised:,.0f} ± {spread:,.0f} | {r['zero'].mean():.0%} | {r['basic_care'].mean():.0%} | {r['long_wait_care'].mean():.0%} | {r['need_met'].mean():.0%} |")
-    out += ["", f"Basic care means at least {BASE.minimum:.0%} of a pet's monthly cost. The range on money raised covers random variation", "between simulated months only, not uncertainty about the assumptions.", "", "![Policy comparison](policies.png)", ""]
-    out += ["## How many donors could we afford to lose?", ""]
-    out += [f"- The fund still meets more need than popular-first until **{as_text(ours_limit)}** of donors walk away because of it.", f"- Equal split beats the fund only if fewer than **{as_text(equal_limit)}** of donors leave because they can't choose a pet.", "", "Neither number has been measured with real people yet.", ""]
-    out += ["## What does the wait-time model add?", "", "When money is short (80 visitors), the fund pays the longest predicted wait first:", ""]
-    out += ["| Prediction quality (correlation) | Longest-waiting pets reaching basic care |", "|---|---|"]
-    out += [f"| {k} | {done[('skill', k)][OURS]['long_wait_care'].mean():.0%} |" for k in (0.0, 0.3, 0.5, 0.7, 0.9)]
-    known, guess = (done[("payout", n)][n] for n in ("month_end", "forecast"))
-    out += ["", "## Pay at month end, or predict gaps in advance?", ""]
-    out += [f"Paying once the month's gaps are known meets {known['need_met'].mean():.0%} of need, against {guess['need_met'].mean():.0%} when gaps are guessed", "in advance (with an assumed 0.5 correlation). Predicting who will be missed isn't needed.", ""]
-    out += ["## Does it hold if the assumptions are wrong?", "", "Pets reaching basic care:", "", "| Changed assumption | Popular first | Popular first + fund | Equal split |", "|---|---|---|---|"]
-    for (kind, *rest), r in done.items():
-        if kind == "check":
-            out.append(f"| {rest[0]} | " + " | ".join(f"{r[n]['basic_care'].mean():.0%}" for n in (POPULAR, OURS, EQUAL)) + " |")
-    out += ["", "## Limits", "", "- Survey amounts are yearly totals per charity, used as a stand-in for the spread of single gifts. If real single gifts", "  are more even, less money overflows into the fund and the gain is smaller (see \"Fewer very large gifts\").", "- Without a fund, money above a pet's monthly need isn't lost; it could cover later months. This one-month model", "  doesn't count that.", "- Equal split is shown at its best: it assumes nobody minds losing the choice of pet.", ""]
+    out = ["# Which rule for sharing donations works best?", ""]
+    out += ["**Simulated months, not real donations.** We follow 200 newly listed pets for a month. How long each pet waits and what", "our model predicted for it come from real PetFinder.my listings. How uneven the gifts are comes from 278,060 real gifts.", "How donors choose a pet, the typical gift (RM 30) and the typical monthly need (RM 100) are assumptions.", ""]
+    out += ["## Pets still waiting at month end that have basic care", "", "Basic care, or one bowl, is 25% of a pet's monthly need. Columns show how many people give for every 100 pets.", ""]
+    out += [header, "|---|" + "---|" * len(SHOWN)]
+    out += [f"| {n} | " + " | ".join(f"{average(levels[d], n, 'basic_care'):.0%}" for d in SHOWN) + " |" for n in everyone]
+    out += ["", "![Pets with basic care by number of donors](policies.png)", ""]
+    out += ["- **No fund:** the most appealing pets are shown first. A pet closes when its full monthly need is met.", "- **Hungry pets shown first:** the same, but pets without basic care move to the top of the page.", "- **Share leftovers:** what a gift adds beyond the pet's full need goes to a shared fund. This was our first design.", "- **Full pets stay open:** donors may still pick a full pet, and the gift goes to the fund.", "- **No seconds until everyone has eaten:** a gift fills one bowl for the pet the donor picks and the rest goes to the fund.", "  Fed pets move down the page. Once every pet has a bowl, donors can fill the rest of their need. **This is our rule.**", "- **Donors can't choose:** everything goes to the fund.", "", "At month end the fund gives one bowl to each pet still waiting, longest predicted wait first, then shares the rest by need.", ""]
+    out += ["## The full picture at 35 donors per 100 pets", "", "| Rule | Raised | Pets with nothing | Pets with basic care | Longest-waiting pets with basic care | Total need met | Money that reached the chosen pet |", "|---|---|---|---|---|---|---|"]
+    for n in everyone:
+        raised, spread = ci(base[n]["raised"])
+        cells = [f"{average(base, n, k):.0%}" for k in ("nothing", "basic_care", "long_wait_care", "need_met", "to_chosen")]
+        out.append(f"| {n} | RM {raised:,.0f} ± {spread:,.0f} | " + " | ".join(cells) + " |")
+    swap = crossing(LEAVE, [average(done[("leave", x)], NO_CHOICE, "basic_care") for x in LEAVE], [average(done[("leave", x)], OURS, "basic_care") for x in LEAVE])
+    out += ["", "The money raised is the same for every rule here because we don't assume that any rule attracts more donors.", "", "**Choice has a price.** If nobody minded, taking away the choice would feed the most pets. It stops being better once"]
+    out += [f"about {swap:.0%} of donors leave because they can't choose. We haven't measured that with real people." if swap else "donors start leaving, but not within the range we tested.", ""]
+    out += ["## What does the wait-time model add?", "", "When there isn't enough for every pet, the order the fund pays in decides who gets a bowl. Longest-waiting pets with basic", "care under our rule:", "", "| Who the fund pays first | 10 donors | 20 donors | 35 donors |", "|---|---|---|---|"]
+    care = lambda d, q: done[("queue", d, q)][OURS]["long_wait_care"]
+    out += [f"| {q} | " + " | ".join(f"{np.nanmean(care(d, q)):.0%}" for d in SHORT) + " |" for q in QUEUES]
+    random, rule, cheated, model, _ = QUEUES
+    gain = lambda other: " / ".join(f"{100 * g:.1f} ± {100 * e:.1f}" for g, e in (ci(care(d, model) - care(d, other)) for d in SHORT))
+    out += ["", "How many points our model adds at 10 / 20 / 35 donors:", "", f"- Against random order: {gain(random)}", f"- Against the simple rule: {gain(rule)}", f"- Against the simple rule when 3 in 10 rescuers delete photos to look needier: {gain(cheated)}", ""]
+    out += ["So the simple rule is nearly as good while everyone is honest. Our model's main advantage is that deleting photos doesn't", "change its answer. With enough money for everyone, the order makes no difference.", ""]
+    out += ["Why predict at all, when the website knows how long each pet has been listed? Pets listed in the same month have waited", "equally long, so their listing dates can't separate them. Pets that have already waited over 100 days should simply go first.", ""]
+    out += ["## Does it hold if the assumptions are wrong?", "", "Pets with basic care at 35 donors per 100 pets, changing one assumption at a time:", "", "| Changed assumption | " + " | ".join(everyone) + " |", "|---|" + "---|" * len(everyone)]
+    line = lambda label, r: f"| {label} | " + " | ".join(f"{average(r, n, 'basic_care'):.0%}" for n in everyone) + " |"
+    out += [line("None", {n: {k: v[:60] for k, v in r.items()} for n, r in base.items()})] + [line(k[1], r) for k, r in done.items() if k[0] == "check"]
+    lost = [average(done[("check", n)], OURS, "raised") / average(done[("check", n)], NO_FUND, "raised") - 1 for n in ("Less appealing pets on top put some donors off", "They put many donors off")]
+    out += ["", f"If less appealing pets at the top of the page put donors off, our rule raises less money than no fund: {-lost[0]:.0%} less in the first", f"case and {-lost[1]:.0%} less in the second.", ""]
+    out += ["## Limits", "", "- Nobody has tested this with real donors yet. These numbers compare rules; they don't forecast money.", "- The gifts were sent by post to a US veterans charity in 1994-96, so online gifts to pets in Malaysia may differ.", "- Real listings don't show how appealing donors find each pet. We assume appealing pets tend to wait less.", "- We follow newly listed pets only. A real page also has pets that have already waited for months.", "- Without a fund, money above a pet's monthly need isn't lost; it could cover later months. We don't count that.", "- An earlier version of this report said sharing leftovers brings 99% of pets to basic care. It used yearly totals in", "  place of single gifts and counted pets that had already been adopted. That number was wrong.", ""]
     (ROOT / "reports" / "policies.md").write_text("\n".join(out), encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
     print("\n".join(out))
-    draw(main_runs)
+    draw({n: [100 * average(levels[d], n, "basic_care") for d in LEVELS] for n in everyone})
 
 
-def draw(runs) -> None:
-    from everypaw.charts import BLUE, MUTED, plt
+def draw(curves) -> None:
+    from everypaw.charts import BLUE, INK, SOFT, plt
 
-    names = list(runs)[::-1]
-    colours = [BLUE if "fund" in n else MUTED for n in names]
-    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharey=True)
-    panels = (("basic_care", "Pets reaching basic care", lambda v: f"{v:.0%}"), ("raised", "Money raised per month", lambda v: f"RM {v:,.0f}"))
-    for ax, (key, title, fmt) in zip(axes, panels):
-        values = [runs[n][key].mean() for n in names]
-        bars = ax.barh(names, values, color=colours, height=0.6)
-        ax.bar_label(bars, labels=[fmt(v) for v in values], padding=4)
-        ax.set_title(title, loc="left", fontweight="bold")
-        ax.set_xticks([])
-        ax.spines["bottom"].set_visible(False)
-        ax.tick_params(axis="y", length=0)
-        ax.set_xlim(0, max(values) * 1.2)
-    fig.text(0.01, -0.03, "Simulated months. Blue = with the shared fund. Equal split assumes nobody minds losing the choice of pet.", color="#666666", fontsize=9)
-    fig.tight_layout()
+    fig, ax = plt.subplots(figsize=(9, 4.8))
+    styles = {OURS: (BLUE, 3.0, "-"), NO_FUND: (INK, 2.0, "-"), NO_CHOICE: ("#8a93a0", 2.0, "--"), LEFTOVERS: ("#8a93a0", 2.0, "-")}
+    for name, (colour, width, dash) in styles.items():
+        ax.plot(LEVELS, curves[name], color=colour, lw=width, ls=dash, solid_capstyle="round")
+    label = lambda name, x, y, text, colour: ax.text(x, y, text, color=colour, fontsize=10, fontweight="bold" if name == OURS else "normal")
+    label(NO_CHOICE, 3, 96, "Donors can't choose", SOFT)
+    label(OURS, 32, 56, "No seconds until\neveryone has eaten", BLUE)
+    label(LEFTOVERS, 83, 66, "Share leftovers", SOFT)
+    label(NO_FUND, 100, 33, "No fund", INK)
+    ax.set_xlim(0, 131)
+    ax.set_ylim(0, 104)
+    ax.set_yticks([0, 25, 50, 75, 100], ["0%", "25%", "50%", "75%", "100%"])
+    ax.grid(axis="y", color="#ececec")
+    ax.set_axisbelow(True)
+    ax.tick_params(length=0)
+    ax.spines["bottom"].set_visible(True)
+    ax.set_xlabel("People giving this month, for every 100 pets")
+    ax.set_title("Waiting pets with basic care at month end (simulated)", loc="left", fontweight="bold")
     fig.savefig(ROOT / "reports" / "policies.png")
 
 

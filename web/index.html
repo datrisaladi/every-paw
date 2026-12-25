@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Give | Every Paw</title>
+    <meta name="description" content="No seconds until everyone has eaten. Fill a bowl for the pet you pick, and the rest of your gift goes to a shared fund for pets still hungry at month end." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M6 15a10 7 0 0 1 20 0z' fill='%23f0a92b'/><path d='M4 15h24l-3 11H7z' fill='%23c8382e'/></svg>" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip" id="skip" href="#give">Skip to content</a>
+    <header class="top">
+      <a class="brand" href="#give">Every Paw</a>
+      <nav aria-label="Main">
+        <a href="#give">Give</a>
+        <a href="#rescuers">For rescuers</a>
+        <a href="#how">How it works</a>
+      </nav>
+      <p class="demo-note">Demo: made-up pets, no real payments</p>
+    </header>
+
+    <main>
+      <p id="loading" class="loading">Loading the pets. If nothing appears, open this page from a web address, not as a file, with JavaScript on.</p>
+
+      <section id="view-give" aria-labelledby="title-give" hidden>
+        <div class="intro">
+          <h1 id="title-give" tabindex="-1">No seconds until everyone has eaten.</h1>
+          <p class="lead">Pick a pet and fill their bowl. The rest of your gift goes to a shared fund for pets still hungry at month end.</p>
+          <p class="soft">"Seconds" means a second helping.</p>
+        </div>
+
+        <section class="fund" aria-labelledby="fund-title">
+          <div>
+            <h2 id="fund-title" tabindex="-1">Shared fund</h2>
+            <p class="fund-amount" id="fund-amount"></p>
+            <p>Shared out at month end, hungry pets first.</p>
+            <p id="fund-next"></p>
+          </div>
+          <div class="table-side">
+            <p id="table-count" class="strong"></p>
+            <div id="table" class="table"></div>
+            <button class="button secondary" id="month-end" type="button">Jump to month end</button>
+          </div>
+        </section>
+        <p class="news" id="news" role="status">This demo starts mid-month, with some made-up gifts already given.</p>
+
+        <section class="report" id="report" aria-labelledby="report-title" hidden></section>
+        <div id="groups"></div>
+      </section>
+
+      <section id="view-rescuers" aria-labelledby="title-rescuers" hidden>
+        <div class="intro small-intro">
+          <h1 id="title-rescuers" tabindex="-1">Post a pet, see its place in line</h1>
+          <p class="lead">Our model reads the details and estimates the chance of a long wait. Nothing you type leaves this device.</p>
+        </div>
+
+        <div class="split-view">
+          <form id="listing" class="panel" novalidate>
+            <fieldset>
+              <legend>The pet</legend>
+              <div class="fields">
+                <div class="wide">
+                  <label>Name <input name="name" value="Kopi" maxlength="20" autocomplete="off" aria-describedby="hint-name" /></label>
+                  <span class="hint" id="hint-name" data-hint="Up to 20 letters" data-error="Type a name"></span>
+                </div>
+                <label>Type <select name="type"></select></label>
+                <label>Gender <select name="gender"></select></label>
+                <label class="wide">Breed <select name="breed"></select></label>
+                <label class="check wide"><input type="checkbox" name="mixed" /> Mixed with another breed</label>
+                <div>
+                  <label>Age: years <input name="years" value="2" inputmode="numeric" autocomplete="off" aria-describedby="hint-years" /></label>
+                  <span class="hint" id="hint-years" data-hint="0 to 25" data-error="Type 0 to 25"></span>
+                </div>
+                <div>
+                  <label>and months <input name="months" value="0" inputmode="numeric" autocomplete="off" aria-describedby="hint-months" /></label>
+                  <span class="hint" id="hint-months" data-hint="0 to 11" data-error="Type 0 to 11"></span>
+                </div>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Looks</legend>
+              <div class="fields">
+                <label>Main colour <select name="colour"></select></label>
+                <label>Number of colours <select name="colours"></select></label>
+                <label>Size when grown <select name="size"></select></label>
+                <label>Fur length <select name="fur_length"></select></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Health</legend>
+              <div class="fields">
+                <label>Vaccinated <select name="vaccinated"></select></label>
+                <label>Dewormed <select name="dewormed"></select></label>
+                <label>Spayed or neutered <select name="sterilized"></select></label>
+                <label>Health <select name="health"></select></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>The listing</legend>
+              <div class="fields">
+                <label>State <select name="state"></select></label>
+                <div>
+                  <label>How many pets <input name="quantity" value="1" inputmode="numeric" autocomplete="off" aria-describedby="hint-quantity" /></label>
+                  <span class="hint" id="hint-quantity" data-hint="1 to 20" data-error="Type 1 to 20"></span>
+                </div>
+                <div>
+                  <label>Monthly cost (RM) <input name="cost" value="120" inputmode="decimal" autocomplete="off" aria-describedby="hint-cost" /></label>
+                  <span class="hint" id="hint-cost" data-hint="10 to 10,000" data-error="Type 10 to 10,000"></span>
+                </div>
+                <div>
+                  <label>Days already listed <input name="days" value="0" inputmode="numeric" autocomplete="off" aria-describedby="hint-days days-note" /></label>
+                  <span class="hint" id="hint-days" data-hint="0 to 3650" data-error="Type 0 to 3650"></span>
+                </div>
+                <p class="wide soft" id="days-note">For this demo, you type the days listed. A real site would count them itself.</p>
+              </div>
+            </fieldset>
+            <button class="button secondary" type="submit">See the answer</button>
+          </form>
+
+          <section class="panel answer" aria-labelledby="answer-title">
+            <h2 id="answer-title" tabindex="-1"></h2>
+            <div id="ten" class="ten"></div>
+            <p id="answer-exact" class="soft"></p>
+            <p id="answer-place" class="strong"></p>
+            <details>
+              <summary>See the whole line</summary>
+              <ol id="line" class="line"></ol>
+            </details>
+            <h3>What matters most here</h3>
+            <ul id="reasons" class="reasons"></ul>
+            <p class="soft">We change one detail at a time to a typical value and see how far the answer moves. These are patterns, not causes.</p>
+            <p class="soft">Photos, videos, fee, name and description don't count, because they're easy to change just to move up the line. On a real site, the days listed would come from the site's own records, not from the rescuer.</p>
+            <button class="button" id="add" type="button">Add to the page</button>
+            <p id="add-status" class="add-status" role="status" tabindex="-1"></p>
+            <p id="answer-spoken" class="spoken" role="status"></p>
+          </section>
+        </div>
+
+        <section class="payout-sheet" aria-labelledby="payouts-title">
+          <h2 id="payouts-title" tabindex="-1">Payout sheet</h2>
+          <p>Money belongs to rescuers, not to pets. Each rescuer gets one payout a month. A payout waits for a manual check if the rescuer is new, if two listings match in every detail and share an area or a name, or if one rescuer would get more than RM 200 and more than 30% of the fund's money.</p>
+          <div id="payouts"></div>
+          <p class="soft">This page only shows the rules. A real launch needs a small server to check who rescuers are, block bots and confirm payments. We haven't built that.</p>
+        </section>
+      </section>
+
+      <section id="view-how" aria-labelledby="title-how" hidden>
+        <div class="intro small-intro">
+          <h1 id="title-how" tabindex="-1">Same pets. Same donors. Two ways to share.</h1>
+          <p class="lead">100 newly listed pets and one month of gifts, played twice. Each bowl is one pet, with the most appealing pets at the top left.</p>
+        </div>
+
+        <section class="panel replay" aria-label="Simulated month, played under two rules">
+          <div class="controls">
+            <fieldset class="levels">
+              <legend>People giving, for every 100 pets</legend>
+              <label><input type="radio" name="donors" value="10" /><span>10</span></label>
+              <label><input type="radio" name="donors" value="35" checked /><span>35</span></label>
+              <label><input type="radio" name="donors" value="90" /><span>90</span></label>
+            </fieldset>
+            <button class="button" id="play" type="button">Play the month</button>
+            <p class="day"><span class="tag">Simulated month</span> <span id="day"></span></p>
+          </div>
+          <div class="grids">
+            <section aria-labelledby="none-title">
+              <h2 id="none-title">No fund</h2>
+              <p class="count"><strong id="none-full"></strong> <span id="none-of"></span></p>
+              <canvas id="none-grid" role="img" aria-label="100 bowls under the rule with no fund. The count above says how many are full."></canvas>
+              <p class="soft">Each gift stays with the pet the donor picked.</p>
+            </section>
+            <section aria-labelledby="ours-title">
+              <h2 id="ours-title">No seconds until everyone has eaten</h2>
+              <p class="count"><strong id="ours-full"></strong> <span id="ours-of"></span></p>
+              <canvas id="ours-grid" role="img" aria-label="100 bowls under our rule. The count above says how many are full."></canvas>
+              <p class="soft">In the shared fund: <span id="ours-fund"></span></p>
+            </section>
+          </div>
+          <ul class="legend" id="legend"></ul>
+          <p class="verdict" id="verdict" role="status"></p>
+          <p class="soft" id="typical"></p>
+        </section>
+
+        <section class="prose">
+          <h2 id="rule-title" tabindex="-1">The rule in three steps</h2>
+          <ol class="steps">
+            <li><strong>Fill one bowl.</strong> A gift first fills one bowl for the pet the donor picks. One bowl is a quarter of that pet's monthly need: basic care.</li>
+            <li><strong>Pass the rest on.</strong> The rest goes to a shared fund. Fed pets move down the page and can't be picked again until every pet has a bowl. Donors can still ask to keep all of their gift for their pet.</li>
+            <li><strong>Feed whoever is waiting.</strong> At month end the fund gives one bowl to each pet still waiting. Pets listed for over 100 days go first, then the longest predicted wait. Anything left is shared by need.</li>
+          </ol>
+        </section>
+
+        <section class="prose">
+          <h2>What choice costs</h2>
+          <p>Waiting pets with basic care, when 35 people give for every 100 pets:</p>
+          <ul class="bars">
+            <li><span>No fund</span><span class="bar" style="--part: 16%"></span><strong>16%</strong></li>
+            <li><span>No fund, hungry pets shown first</span><span class="bar" style="--part: 29%"></span><strong>29%</strong></li>
+            <li class="ours"><span>Our rule</span><span class="bar" style="--part: 78%"></span><strong>78%</strong></li>
+            <li><span>Donors can't choose</span><span class="bar" style="--part: 94%"></span><strong>94%</strong></li>
+          </ul>
+          <p>If nobody minded, sending every gift straight to the fund would feed the most pets. It stops being better once about 22% of donors leave because they can't choose. We haven't measured that with real people, so we kept the choice.</p>
+          <p>Keeping has a cost too. If half of donors ask to keep all of their gift for their pet, our rule reaches 57%. If everyone does, it reaches 34%.</p>
+          <p>Fed pets move down the page, so less appealing pets come up. If that puts donors off, our rule raises less money than no fund: 11% less in a mild case, where 68% of waiting pets reach basic care, and 26% less in a stronger one, where 54% do.</p>
+        </section>
+
+        <section class="prose">
+          <h2>Where the model helps, and where it doesn't</h2>
+          <p>When the fund can't reach every pet, someone has to go first. Pets listed in the same month have waited equally long, so their listing dates can't settle it. The model estimates which of them are most likely to still be waiting after 100 days.</p>
+          <p>We counted how many of the longest-waiting pets got basic care, with 10 to 35 people giving for every 100 pets:</p>
+          <ul>
+            <li><strong>Against random order,</strong> the model adds about 5 to 9 points.</li>
+            <li><strong>Against a simple age-and-photo rule,</strong> it adds only about 1 to 1.5 points while everyone is honest.</li>
+            <li><strong>If 3 in 10 rescuers delete photos to look needier,</strong> it adds 3 to 7 points over the simple rule. Our model ignores photos, so deleting them doesn't change its answer.</li>
+            <li><strong>With enough money for everyone,</strong> the order makes no difference.</li>
+          </ul>
+          <p>Its typical AUC is 0.735, where 0.5 is guessing and 1.0 is perfect. On pets still waiting after a month, the ones the fund pays, it is 0.687. It was tested on rescuers it had never seen. A rescuer could still lie about age or breed.</p>
+        </section>
+
+        <section class="prose">
+          <h2>What is real and what is simulated</h2>
+          <dl class="facts">
+            <dt>Real</dt>
+            <dd>How long pets waited: 14,993 PetFinder.my listings. How uneven gifts are: 278,060 gifts sent by post to a US veterans charity in 1994-96.</dd>
+            <dt>Assumed</dt>
+            <dd>How donors choose a pet, a typical gift of RM 30 and a typical monthly need of RM 100.</dd>
+            <dt>Simulated</dt>
+            <dd>Every month on this page. The results compare rules. They don't forecast money.</dd>
+            <dt>Made up</dt>
+            <dd>The pets, rescuers and payments on the other two pages.</dd>
+            <dt>Not done yet</dt>
+            <dd>Nobody has tested this with real donors.</dd>
+          </dl>
+        </section>
+
+        <section class="prose">
+          <h2>Sources and credits</h2>
+          <ul>
+            <li>Pet listings, and the names of breeds, colours and states: PetFinder.my, through its adoption competition on Kaggle. We show no real listings, photos or descriptions.</li>
+            <li>Gift sizes: KDD Cup 1998 (Parsa, I., 1998), UCI Machine Learning Repository, CC BY 4.0, <a href="https://doi.org/10.24432/C5401H">https://doi.org/10.24432/C5401H</a>. We kept only how often each gift size appears.</li>
+            <li>Drawings: made for this site, in code.</li>
+          </ul>
+        </section>
+      </section>
+    </main>
+
+    <dialog id="gift" aria-labelledby="gift-title">
+      <form id="gift-form" novalidate>
+        <h2 id="gift-title"></h2>
+        <p id="gift-need"></p>
+        <fieldset>
+          <legend>Your gift</legend>
+          <div class="chips" id="chips"></div>
+          <label class="field">Other amount (RM)
+            <input id="amount" inputmode="decimal" autocomplete="off" aria-describedby="amount-error" />
+          </label>
+          <p class="error" id="amount-error" role="status"></p>
+        </fieldset>
+        <p class="split" id="split" aria-live="polite"></p>
+        <fieldset id="rest-choice" hidden>
+          <legend>What about the rest?</legend>
+          <label class="choice"><input type="radio" name="rest" value="pass" checked /> Pass the rest on</label>
+          <label class="choice"><input type="radio" name="rest" value="keep" /> <span id="keep-label"></span></label>
+        </fieldset>
+        <label class="field">Give in your pet's name (optional)
+          <input id="giver" maxlength="20" autocomplete="off" aria-describedby="giver-hint" />
+        </label>
+        <p class="hint" id="giver-hint">Up to 20 letters, for your dinner card. It isn't sent or saved.</p>
+        <div class="actions stay">
+          <button class="button" id="confirm" type="submit">Give</button>
+          <button class="button plain" id="cancel" type="button">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="receipt" aria-labelledby="receipt-title">
+      <h2 id="receipt-title" tabindex="-1"></h2>
+      <canvas id="card" width="1080" height="1080" role="img"></canvas>
+      <dl class="where" id="where"></dl>
+      <p class="strong">Demo only, nothing was charged.</p>
+      <div class="actions">
+        <button class="button" id="receipt-close" type="button">Done</button>
+        <button class="button secondary" id="save-card" type="button">Save card</button>
+      </div>
+      <p class="hint" id="save-status" role="status"></p>
+    </dialog>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

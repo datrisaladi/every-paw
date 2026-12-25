@@ -3,7 +3,9 @@ __pycache__/
 *.py[cod]
 .env
 kaggle.json
-# Raw data is never committed: the PetFinder.my rules forbid sharing it, and the
-# donor survey has no stated licence. See data/README.md for how to get both.
+# Raw data is never committed. The PetFinder.my rules forbid sharing it. See data/README.md for how to get it.
 data/raw/
 *.joblib
+models/
+# Drafts for the hackathon entry. They stay on this laptop until the entry is submitted.
+submission/
