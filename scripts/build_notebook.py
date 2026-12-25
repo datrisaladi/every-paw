@@ -93,8 +93,8 @@ month, about half of all listed pets. *Longest-waiting pets* are the ones not ad
 counted for every 100 listed pets.
 
 Most numbers in the text come from the longer runs in our project reports. A few checks are only in this notebook, and the
-text says so. The cells below use fewer simulated months and can differ by a point or two. Running everything took about 1 to
-2 minutes on our laptop.
+text says so. The cells below use fewer simulated months and can differ by a point or two. Running everything took 1 to 5
+minutes on our laptop.
 
 The rule in full:
 
